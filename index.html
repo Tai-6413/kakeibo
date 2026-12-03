@@ -73,6 +73,16 @@ h2{font-size:15px;margin:0 0 8px}
 </div>
 
 <div class="card">
+  <h2>📊 全期間のまとめ</h2>
+  <div class="sum">
+    <div><small>収入の合計</small><b class="inc" id="ai">0</b></div>
+    <div><small>支出の合計</small><b class="exp" id="ae">0</b></div>
+    <div><small>収支の合計</small><b id="ab">0</b></div>
+  </div>
+  <p class="note" id="ap" style="margin:8px 0 0;text-align:center"></p>
+</div>
+
+<div class="card">
   <h2>記録を追加</h2>
   <div class="seg"><button class="e on" id="te">支出</button><button class="i" id="ti">収入</button></div>
   <div class="row" style="margin-bottom:8px">
@@ -139,6 +149,14 @@ function drawPies(rows){
   $("pies").innerHTML=`<div class="pt">${ym?ym.replace("-","年")+"月":"全期間"}：収入と支出の割合</div>`+pie([{k:"収入",v:si,col:"#0f9d6b"},{k:"支出",v:se,col:"#d6455d"}])+
    `<div class="pt">収入の内訳</div>`+pie(L(ci))+`<div class="pt">支出の内訳</div>`+pie(L(ce))+
    `<div class="pt">毎月のまとめ</div>`+(ms.length?`<table class="mt"><tr><th>月</th><th>収入</th><th>支出</th><th>収支</th></tr>`+ms.map(k=>{const o=mm[k],b=o.i-o.e;return `<tr><td>${k.replace("-","年")}月</td><td class="inc">${yen(o.i)}</td><td class="exp">${yen(o.e)}</td><td class="${b>=0?"inc":"exp"}">${yen(b)}</td></tr>`}).join("")+"</table>":'<div class="empty">記録がありません</div>')}
+function drawAll(){
+  let ti=0,te=0;data.forEach(r=>{if(r.t==="i")ti+=r.a;else te+=r.a});
+  $("ai").textContent=yen(ti);$("ae").textContent=yen(te);
+  const b=ti-te;$("ab").textContent=yen(b);$("ab").className=b>=0?"inc":"exp";
+  if(!data.length){$("ap").textContent="まだ記録がありません";return}
+  const ds=data.map(r=>r.d).sort(),f=d=>{const[y,m,dd]=d.split("-").map(Number);return `${y}年${m}月${dd}日`};
+  $("ap").textContent=`${f(ds[0])}〜${f(ds[ds.length-1])}・記録${data.length}件`;
+}
 function render(){
   const m=$("mon").value,fc=$("fcat").value;
   const rows=data.filter(r=>(!m||r.d.startsWith(m))&&(!fc||r.c===fc)).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
@@ -148,7 +166,7 @@ function render(){
   const b=si-se;$("sb").textContent=yen(b);$("sb").className=b>=0?"inc":"exp";
   const ce=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
   $("cats").innerHTML=ce.length?ce.map(([k,v])=>`<div class="cat"><span><span>${esc(k)}</span><span>${yen(v)}（${Math.round(v/se*100)}%）</span></span><div class="bar"><i style="width:${v/se*100}%"></i></div></div>`).join(""):'<div class="empty">支出の記録がありません</div>';
-  drawCal(rows);drawPies(rows);
+  drawCal(rows);drawPies(rows);drawAll();
   $("cnt").textContent=`保存されている記録：${data.length}件`;
   if(!rows.length){$("list").innerHTML='<div class="empty">記録がありません。上のフォームから追加してください。</div>';return}
   const g={};rows.forEach(r=>(g[r.d]=g[r.d]||[]).push(r));
