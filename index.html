@@ -59,6 +59,16 @@ h2{font-size:15px;margin:0 0 8px}
 .day{margin-top:10px}.day:first-child{margin-top:0}
 .dh{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);border-bottom:1px solid var(--bd);padding-bottom:3px}
 .it{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
+[hidden]{display:none!important}
+.seg button.on.m{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pm2{padding:8px 0;border-bottom:1px solid var(--bd)}
+.pm2 .pm{border:0;padding:0}
+.pma{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--sub)}.pma select{flex:1;padding:6px 26px 6px 8px}
+.warn{color:var(--exp);font-size:12px;margin:6px 0 0}
+.at{width:100%;border-collapse:collapse;font-size:14px}.at td,.at th{padding:7px 3px;border-bottom:1px solid var(--bd);text-align:right}.at td:first-child,.at th:first-child{text-align:left}
+.at th{font-size:12px;color:var(--sub);font-weight:600}.at tr.tot td{font-weight:700;border-bottom:0}
+.sb3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.sb3 label{font-size:12px;color:var(--sub)}.sb3 input{width:100%}
+.mv{color:var(--sub)}
 .pm{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}.pm span{flex:1;min-width:0}
 .pm button{font-size:13px;padding:5px 9px}
 .it .m{flex:1;min-width:0}.it .m small{color:var(--sub);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -116,14 +126,22 @@ h2{font-size:15px;margin:0 0 8px}
     <p class="note" id="ap" style="margin:8px 0 0;text-align:center"></p>
   </div>
 
+  <div class="card">
+    <h2>👛 お金の内訳</h2>
+    <div id="accs"></div>
+  </div>
+
   <div class="card" id="addcard">
     <h2>記録を追加</h2>
-    <div class="seg"><button class="e on" id="te">支出</button><button class="i" id="ti">収入</button></div>
+    <div class="seg"><button class="e on" id="te">支出</button><button class="i" id="ti">収入</button><button class="m" id="tm">移動</button></div>
     <div class="row" style="margin-bottom:8px">
       <input type="date" id="d" aria-label="日付"><input type="number" id="amt" placeholder="金額（円）" inputmode="numeric" pattern="[0-9]*" min="1">
     </div>
-    <div class="row" style="margin-bottom:8px">
+    <div class="row" style="margin-bottom:8px" id="catrow">
       <select id="cat" aria-label="用途"></select><select id="pay" aria-label="支払い方法"></select>
+    </div>
+    <div class="row" style="margin-bottom:8px" id="mvrow" hidden>
+      <select id="mfrom" aria-label="どこから"></select><select id="mto" aria-label="どこへ"></select>
     </div>
     <div class="row" style="margin-bottom:8px">
       <input type="text" id="memo" placeholder="メモ（任意）">
@@ -160,6 +178,7 @@ h2{font-size:15px;margin:0 0 8px}
   <div class="card">
     <h2>💳 支払い方法の設定</h2>
     <p class="note">記録を追加するときに選ぶ支払い方法を、追加・名前の変更・削除できます。</p>
+    <p class="note">「お金の出入り先」は、その支払い方法で現金・銀行口座・電子マネーのどれが増減するかです。</p>
     <div class="pt">支出で使う支払い方法</div>
     <div id="pay-e"></div>
     <div class="row" style="margin:8px 0 14px"><input type="text" id="newpay-e" placeholder="例：楽天カード、PayPay"><button id="addpay-e" style="flex:0 0 80px">追加</button></div>
@@ -167,6 +186,18 @@ h2{font-size:15px;margin:0 0 8px}
     <div id="pay-i"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="newpay-i" placeholder="例：〇〇銀行"><button id="addpay-i" style="flex:0 0 80px">追加</button></div>
   </div>
+  <div class="card">
+    <h2>🏦 スタート時の残高</h2>
+    <p class="note">選んだ日のはじめ（その日の記録をつける前）に、それぞれいくらあったかを入れます。この日以降の記録で増えたり減ったりして、ホームに今の残高が表示されます。</p>
+    <div class="row" style="margin-bottom:8px"><input type="date" id="sdate" aria-label="残高の日付"></div>
+    <div class="sb3" style="margin-bottom:8px">
+      <div><label for="sb-cash">現金</label><input type="number" id="sb-cash" inputmode="numeric" placeholder="0"></div>
+      <div><label for="sb-bank">銀行口座</label><input type="number" id="sb-bank" inputmode="numeric" placeholder="0"></div>
+      <div><label for="sb-emo">電子マネー</label><input type="number" id="sb-emo" inputmode="numeric" placeholder="0"></div>
+    </div>
+    <div class="row"><button id="ssave">保存する</button><button id="sclear" class="sub" style="flex:0 0 96px">取り消す</button></div>
+  </div>
+
   <div class="card">
     <h2>💾 バックアップ</h2>
     <p class="note">記録はこのスマホの中だけに保存されています。機種変更のときや念のため、ときどき書き出して「ファイル」アプリなどに保存しておくと安心です。ホーム画面のアイコンを削除すると記録も消えるので、その前に必ず書き出してください。</p>
@@ -197,7 +228,18 @@ let data=[],type="e",page="home",sel="";
 const PKEY=KEY+"-pay",DEFPAY={e:["クレジットカード","現金","電子マネー"],i:["現金","銀行振込","電子マネー"]};
 let PAY={e:[...DEFPAY.e],i:[...DEFPAY.i]},lastPay={e:"",i:""};
 try{const j=JSON.parse(localStorage.getItem(PKEY)||"null");if(j&&Array.isArray(j.e)&&Array.isArray(j.i)){PAY={e:j.e,i:j.i};lastPay=j.last||lastPay}}catch(e){}
-const savePay=()=>{try{localStorage.setItem(PKEY,JSON.stringify({e:PAY.e,i:PAY.i,last:lastPay}))}catch(e){}};
+const ACC=["現金","銀行口座","電子マネー"],SBID={"現金":"sb-cash","銀行口座":"sb-bank","電子マネー":"sb-emo"};
+const DEFACC={e:{"クレジットカード":"銀行口座","現金":"現金","電子マネー":"電子マネー"},i:{"現金":"現金","銀行振込":"銀行口座","電子マネー":"電子マネー"}};
+let PACC={e:{},i:{}};
+try{const j=JSON.parse(localStorage.getItem(PKEY)||"null");if(j&&j.acc&&j.acc.e&&j.acc.i)PACC=j.acc}catch(e){}
+const savePay=()=>{try{localStorage.setItem(PKEY,JSON.stringify({e:PAY.e,i:PAY.i,last:lastPay,acc:PACC}))}catch(e){}};
+const accOf=(t,n)=>{if(!n)return "";const m=PACC[t][n];return m!==undefined?m:(DEFACC[t][n]||"")};
+const MKEY=KEY+"-moves",SKEY=KEY+"-start";
+let moves=[],START={d:"",b:{"現金":0,"銀行口座":0,"電子マネー":0}},mvLast={f:"銀行口座",to:"現金"};
+try{const j=JSON.parse(localStorage.getItem(MKEY)||"[]");if(Array.isArray(j))moves=j}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(SKEY)||"null");if(j&&j.b)START={d:j.d||"",b:Object.assign({"現金":0,"銀行口座":0,"電子マネー":0},j.b)}}catch(e){}
+const saveMoves=()=>{try{localStorage.setItem(MKEY,JSON.stringify(moves))}catch(e){toast("保存できませんでした")}};
+const saveStart=()=>{try{localStorage.setItem(SKEY,JSON.stringify(START))}catch(e){}};
 try{data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data))data=[]}catch(e){data=[]}
 const $=id=>document.getElementById(id);
 const yen=n=>(n<0?"-":"")+"¥"+Math.abs(n).toLocaleString("ja-JP");
@@ -214,7 +256,27 @@ function fillPay(){const L=PAY[type],pre=type==="e"?"💳 ":"👛 ";
   $("pay").value=L.includes(lastPay[type])?lastPay[type]:(L[0]||"");
   $("pay").setAttribute("aria-label",type==="e"?"支払い方法":"受け取り方法")}
 function drawPaySettings(){["e","i"].forEach(t=>{const L=PAY[t];
-  $("pay-"+t).innerHTML=L.length?L.map((c,i)=>`<div class="pm"><span>${esc(c)}</span>${i?`<button class="sub" data-t="${t}" data-i="${i}" data-a="up" aria-label="上へ">↑</button>`:""}<button class="sub" data-t="${t}" data-i="${i}" data-a="ren">名前を変更</button><button class="sub" data-t="${t}" data-i="${i}" data-a="del">削除</button></div>`).join(""):'<div class="empty">まだありません</div>'})}
+  const miss=L.filter(c=>!accOf(t,c));
+  $("pay-"+t).innerHTML=(L.length?L.map((c,i)=>{const a=accOf(t,c);return `<div class="pm2"><div class="pm"><span>${esc(c)}</span>${i?`<button class="sub" data-t="${t}" data-i="${i}" data-a="up" aria-label="上へ">↑</button>`:""}<button class="sub" data-t="${t}" data-i="${i}" data-a="ren">名前を変更</button><button class="sub" data-t="${t}" data-i="${i}" data-a="del">削除</button></div>`+
+    `<div class="pma">お金の出入り先<select data-i="${i}" aria-label="${esc(c)}のお金の出入り先">${ACC.map(x=>`<option${x===a?" selected":""}>${x}</option>`).join("")}<option value=""${a?"":" selected"}>（選ばない）</option></select></div></div>`}).join(""):'<div class="empty">まだありません</div>')+
+    (miss.length?`<p class="warn">「${miss.map(esc).join("」「")}」のお金の出入り先が選ばれていません。選ぶまで、この支払い方法の記録はお金の内訳に入りません。</p>`:"")})}
+function drawAccs(){
+  const flow={},bal={},set=!!START.d;ACC.forEach(a=>{flow[a]=0;bal[a]=set?(+START.b[a]||0):0});
+  let none=0,noneI=0,noneE=0;
+  data.forEach(r=>{const a=accOf(r.t,r.p),v=r.t==="i"?r.a:-r.a;
+    if(!a){none+=v;if(r.t==="i")noneI+=r.a;else noneE+=r.a;return}
+    flow[a]+=v;if(set&&r.d>=START.d)bal[a]+=v});
+  moves.forEach(m=>{if(flow[m.f]===undefined||flow[m.to]===undefined)return;flow[m.f]-=m.a;flow[m.to]+=m.a;if(set&&m.d>=START.d){bal[m.f]-=m.a;bal[m.to]+=m.a}});
+  const c=v=>`<span class="${v>=0?"inc":"exp"}">${yen(v)}</span>`;
+  const tf=ACC.reduce((s,a)=>s+flow[a],0)+none,tb=ACC.reduce((s,a)=>s+bal[a],0);
+  let h=`<table class="at"><tr><th></th><th>収支（全期間）</th>${set?"<th>今の残高</th>":""}</tr>`+
+    ACC.map(a=>`<tr><td>${a}</td><td>${c(flow[a])}</td>${set?`<td><b>${yen(bal[a])}</b></td>`:""}</tr>`).join("")+
+    (noneI||noneE?`<tr><td>出入り先なし</td><td>${c(none)}</td>${set?"<td>—</td>":""}</tr>`:"")+
+    `<tr class="tot"><td>すべての合計</td><td>${c(tf)}</td>${set?`<td>${yen(tb)}</td>`:""}</tr></table>`;
+  if(noneI||noneE)h+=`<p class="note" style="margin:8px 0 0">「出入り先なし」は、支払い方法が未設定か、お金の出入り先が選ばれていない記録です（収入 ${yen(noneI)}・支出 ${yen(noneE)}）。</p>`;
+  h+=set?`<p class="note" style="margin:6px 0 0">今の残高は、${jd(START.d)}のはじめの残高に、それ以降の記録を足し引きした金額です。</p>`:`<p class="note" style="margin:6px 0 0">データのページで「スタート時の残高」を入れると、今の残高も表示されます。</p>`;
+  $("accs").innerHTML=h;
+}
 function drawPays(rows){
   const sum={e:{},i:{}},tot={e:0,i:0};
   rows.forEach(r=>{const k=r.p||"未設定";sum[r.t][k]=(sum[r.t][k]||0)+r.a;tot[r.t]+=r.a});
@@ -305,7 +367,10 @@ function drawAll(){
   $("ap").textContent=`${jd(ds[0])}〜${jd(ds[ds.length-1])}・記録${data.length}件`;
 }
 function drawList(rows){
-  const lr=sel?rows.filter(r=>r.d===sel):rows;
+  const m=$("mon").value,fc=$("fcat").value;
+  const mv=fc?[]:moves.filter(x=>!m||x.d.startsWith(m)).map(x=>Object.assign({mv:1},x));
+  const all=rows.concat(mv).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
+  const lr=sel?all.filter(r=>r.d===sel):all;
   $("lttl").textContent=sel?`${+sel.slice(5,7)}月${+sel.slice(8)}日の記録`:"日別の記録";
   $("addday").hidden=!sel;
   if(!lr.length){$("list").innerHTML=`<div class="empty">${sel?"この日の記録はありません":"記録がありません"}</div>`;return}
@@ -315,7 +380,7 @@ function drawList(rows){
     const dt=new Date(d+"T00:00:00");
     const di=g[d].filter(r=>r.t==="i").reduce((s,r)=>s+r.a,0),de=g[d].filter(r=>r.t==="e").reduce((s,r)=>s+r.a,0);
     return `<div class="day"><div class="dh"><span>${dt.getMonth()+1}月${dt.getDate()}日（${wd[dt.getDay()]}）</span><span>収入 ${yen(di)} / 支出 ${yen(de)}</span></div>`+
-    g[d].map(r=>`<div class="it"><div class="m">${esc(r.c)}<small>${[r.p?(r.t==="e"?"💳 ":"👛 ")+r.p:"",r.m||""].filter(Boolean).map(esc).join("・")}</small></div><b class="${r.t==="i"?"inc":"exp"}">${r.t==="i"?"+":"-"}${yen(r.a)}</b><button class="x" data-id="${r.id}" aria-label="削除">✕</button></div>`).join("")+"</div>"}).join("");
+    g[d].map(r=>r.mv?`<div class="it"><div class="m">🔁 お金の移動<small>${[r.f+" → "+r.to,r.m||""].filter(Boolean).map(esc).join("・")}</small></div><b class="mv">${yen(r.a)}</b><button class="x" data-mid="${r.id}" aria-label="削除">✕</button></div>`:`<div class="it"><div class="m">${esc(r.c)}<small>${[r.p?(r.t==="e"?"💳 ":"👛 ")+r.p:"",r.m||""].filter(Boolean).map(esc).join("・")}</small></div><b class="${r.t==="i"?"inc":"exp"}">${r.t==="i"?"+":"-"}${yen(r.a)}</b><button class="x" data-id="${r.id}" aria-label="削除">✕</button></div>`).join("")+"</div>"}).join("");
 }
 function render(){
   const m=$("mon").value,fc=$("fcat").value;
@@ -329,14 +394,24 @@ function render(){
   const b=si-se;$("sb").textContent=yen(b);$("sb").className=b>=0?"inc":"exp";
   const ce=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
   $("cats").innerHTML=ce.length?ce.map(([k,v])=>`<div class="cat"><span><span>${esc(k)}</span><span>${yen(v)}（${Math.round(v/se*100)}%）</span></span><div class="bar"><i style="width:${v/se*100}%"></i></div></div>`).join(""):'<div class="empty">支出の記録がありません</div>';
-  drawCal(rows);drawPies(rows);drawAll();drawMonthly();drawTable();drawList(rows);drawPays(rows);drawPaySettings();
-  $("cnt").textContent=`保存されている記録：${data.length}件`;
+  drawCal(rows);drawPies(rows);drawAll();drawMonthly();drawTable();drawList(rows);drawPays(rows);drawPaySettings();drawAccs();
+  $("cnt").textContent=`保存されている記録：収入・支出${data.length}件、お金の移動${moves.length}件`;
 }
-function setType(t){type=t;$("te").classList.toggle("on",t==="e");$("ti").classList.toggle("on",t==="i");fillCats()}
-$("te").onclick=()=>setType("e");$("ti").onclick=()=>setType("i");
+function setType(t){type=t;["e","i","m"].forEach(k=>$("t"+k).classList.toggle("on",t===k));
+  $("catrow").hidden=t==="m";$("mvrow").hidden=t!=="m";
+  if(t==="m")fillMove();else fillCats()}
+function fillMove(){$("mfrom").innerHTML=ACC.map(a=>`<option value="${a}">${a} から</option>`).join("");$("mto").innerHTML=ACC.map(a=>`<option value="${a}">${a} へ</option>`).join("");
+  $("mfrom").value=mvLast.f;$("mto").value=mvLast.to}
+$("te").onclick=()=>setType("e");$("ti").onclick=()=>setType("i");$("tm").onclick=()=>setType("m");
 $("add").onclick=()=>{
   const a=Math.round(Number($("amt").value));
   if(!$("d").value||!(a>0)){alert("日付と金額を入力してください");return}
+  if(type==="m"){const f=$("mfrom").value,to=$("mto").value;
+    if(f===to){alert("「どこから」と「どこへ」に別のものを選んでください");return}
+    moves.push({id:Date.now(),d:$("d").value,f,to,a,m:$("memo").value.trim()});mvLast={f,to};saveMoves();
+    $("amt").value="";$("memo").value="";
+    if($("mon").value&&!$("d").value.startsWith($("mon").value))$("mon").value=$("d").value.slice(0,7);
+    render();toast(`${f}から${to}へ${yen(a)}移しました`);return}
   const pv=$("pay").value;
   data.push({id:Date.now(),d:$("d").value,t:type,c:$("cat").value,a,m:$("memo").value.trim(),p:pv});
   lastPay[type]=pv;savePay();
@@ -344,7 +419,9 @@ $("add").onclick=()=>{
   if($("mon").value&&!$("d").value.startsWith($("mon").value))$("mon").value=$("d").value.slice(0,7);
   render();toast("追加しました");
 };
-$("list").onclick=e=>{const id=e.target.dataset.id;if(id&&confirm("この記録を削除しますか？")){data=data.filter(r=>String(r.id)!==id);save();render()}};
+$("list").onclick=e=>{const id=e.target.dataset.id,mid=e.target.dataset.mid;
+  if(id&&confirm("この記録を削除しますか？")){data=data.filter(r=>String(r.id)!==id);save();render()}
+  if(mid&&confirm("このお金の移動を削除しますか？")){moves=moves.filter(r=>String(r.id)!==mid);saveMoves();render()}};
 $("mon").onchange=()=>{sel="";render()};$("fcat").onchange=render;
 $("mprev").onclick=()=>{$("mon").value=shiftM($("mon").value||today().slice(0,7),-1);sel="";render()};
 $("mnext").onclick=()=>{$("mon").value=shiftM($("mon").value||today().slice(0,7),1);sel="";render()};
@@ -353,9 +430,9 @@ $("addday").onclick=()=>{$("d").value=sel;show("home");setTimeout(()=>{$("addcar
 
 /* ---- バックアップ ---- */
 $("exp").onclick=async()=>{
-  if(!data.length){toast("書き出す記録がありません");return}
+  if(!data.length&&!moves.length){toast("書き出す記録がありません");return}
   const name=`収支バックアップ_${today()}.json`;
-  const text=JSON.stringify({app:"kakeibo",version:1,exported:new Date().toISOString(),data,pay:{e:PAY.e,i:PAY.i}},null,1);
+  const text=JSON.stringify({app:"kakeibo",version:1,exported:new Date().toISOString(),data,moves,pay:{e:PAY.e,i:PAY.i},acc:PACC,start:START},null,1);
   const file=new File([text],name,{type:"application/json"});
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
@@ -367,21 +444,33 @@ $("exp").onclick=async()=>{
 $("imp").onclick=()=>$("impf").click();
 $("impf").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  let list;
-  let jp=null;
-  try{const j=JSON.parse(await f.text());list=Array.isArray(j)?j:j.data;jp=j&&j.pay}catch(err){alert("ファイルを読み込めませんでした");return}
+  let j;
+  try{j=JSON.parse(await f.text())}catch(err){alert("ファイルを読み込めませんでした");return}
+  const list=Array.isArray(j)?j:(j&&j.data),jp=j&&j.pay,jm=Array.isArray(j&&j.moves)?j.moves:[];
   if(!Array.isArray(list)){alert("バックアップファイルではないようです");return}
   const ok=list.filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&(r.t==="i"||r.t==="e")&&Number(r.a)>0&&r.c)
     .map(r=>({id:Number(r.id)||Date.now()+Math.random(),d:r.d,t:r.t,c:String(r.c),a:Math.round(Number(r.a)),m:String(r.m||""),p:String(r.p||"")}));
-  if(!ok.length){alert("読み込める記録がありませんでした");return}
-  const have=new Set(data.map(r=>String(r.id)));
-  const add=ok.filter(r=>!have.has(String(r.id)));
-  if(!add.length){toast("新しい記録はありませんでした（すべて入っています）");return}
-  if(!confirm(`${ok.length}件の記録が見つかりました。\nまだ入っていない${add.length}件を今の記録に追加します。よろしいですか？`))return;
-  if(!data.length&&jp&&Array.isArray(jp.e)&&Array.isArray(jp.i))PAY={e:[],i:[]};
-  ["e","i"].forEach(t=>{const src=(jp&&Array.isArray(jp[t])?jp[t]:[]).concat(add.filter(r=>r.t===t&&r.p).map(r=>r.p));src.forEach(c=>{c=String(c);if(c&&!PAY[t].includes(c))PAY[t].push(c)})});savePay();fillPay();
-  data=data.concat(add);save();render();toast(`${add.length}件を読み込みました`);
+  const okm=jm.filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&ACC.includes(r.f)&&ACC.includes(r.to)&&r.f!==r.to&&Number(r.a)>0)
+    .map(r=>({id:Number(r.id)||Date.now()+Math.random(),d:r.d,f:r.f,to:r.to,a:Math.round(Number(r.a)),m:String(r.m||"")}));
+  if(!ok.length&&!okm.length){alert("読み込める記録がありませんでした");return}
+  const have=new Set(data.map(r=>String(r.id))),haveM=new Set(moves.map(r=>String(r.id)));
+  const add=ok.filter(r=>!have.has(String(r.id))),addM=okm.filter(r=>!haveM.has(String(r.id)));
+  if(!add.length&&!addM.length){toast("新しい記録はありませんでした（すべて入っています）");return}
+  if(!confirm(`収入・支出${ok.length}件、お金の移動${okm.length}件が見つかりました。\nまだ入っていない${add.length+addM.length}件を今の記録に追加します。よろしいですか？`))return;
+  const fresh=!data.length&&!moves.length;
+  if(fresh&&jp&&Array.isArray(jp.e)&&Array.isArray(jp.i))PAY={e:[],i:[]};
+  ["e","i"].forEach(t=>{const src=(jp&&Array.isArray(jp[t])?jp[t]:[]).concat(add.filter(r=>r.t===t&&r.p).map(r=>r.p));src.forEach(c=>{c=String(c);if(c&&!PAY[t].includes(c))PAY[t].push(c)});
+    const ja=j&&j.acc&&j.acc[t];if(ja&&typeof ja==="object")Object.keys(ja).forEach(k=>{if(PACC[t][k]===undefined&&(ja[k]===""||ACC.includes(ja[k])))PACC[t][k]=ja[k]})});
+  savePay();
+  if(!START.d&&j&&j.start&&j.start.d&&j.start.b){START={d:String(j.start.d),b:Object.assign({"現金":0,"銀行口座":0,"電子マネー":0},j.start.b)};saveStart();loadStartForm()}
+  data=data.concat(add);moves=moves.concat(addM);save();saveMoves();fillCats();if(type==="m")setType("m");render();toast(`${add.length+addM.length}件を読み込みました`);
 };
+
+/* ---- スタート時の残高 ---- */
+function loadStartForm(){$("sdate").value=START.d||today();ACC.forEach(a=>$(SBID[a]).value=START.d?String(START.b[a]||0):"")}
+$("ssave").onclick=()=>{if(!$("sdate").value){alert("日付を入れてください");return}
+  const b={};ACC.forEach(a=>b[a]=Math.round(Number($(SBID[a]).value)||0));START={d:$("sdate").value,b};saveStart();loadStartForm();render();toast("スタート時の残高を保存しました")};
+$("sclear").onclick=()=>{if(!START.d)return;if(!confirm("スタート時の残高を取り消しますか？（記録は消えません）"))return;START={d:"",b:{"現金":0,"銀行口座":0,"電子マネー":0}};saveStart();loadStartForm();render()};
 
 $("d").value=today();$("mon").value=today().slice(0,7);
 $("pay").onchange=()=>{lastPay[type]=$("pay").value;savePay()};
@@ -389,14 +478,15 @@ $("pay").onchange=()=>{lastPay[type]=$("pay").value;savePay()};
   const add=()=>{const v=$("newpay-"+t).value.trim();if(!v)return;if(PAY[t].includes(v)){toast("同じ名前があります");return}
     PAY[t].push(v);savePay();$("newpay-"+t).value="";fillPay();drawPaySettings();toast(`「${v}」を追加しました`)};
   $("addpay-"+t).onclick=add;$("newpay-"+t).onkeydown=e=>{if(e.key==="Enter")add()};
+  $("pay-"+t).onchange=e=>{const sl=e.target.closest("select[data-i]");if(!sl)return;PACC[t][PAY[t][+sl.dataset.i]]=sl.value;savePay();render();toast("お金の出入り先を変更しました")};
   $("pay-"+t).onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const i=+b.dataset.i,old=PAY[t][i];
     if(b.dataset.a==="up"){[PAY[t][i-1],PAY[t][i]]=[PAY[t][i],PAY[t][i-1]]}
     else if(b.dataset.a==="ren"){const v=(prompt("新しい名前",old)||"").trim();if(!v||v===old)return;if(PAY[t].includes(v)){toast("同じ名前があります");return}
-      PAY[t][i]=v;let n=0;data.forEach(r=>{if(r.t===t&&r.p===old){r.p=v;n++}});if(n)save();if(lastPay[t]===old)lastPay[t]=v;toast(n?`${n}件の記録も「${v}」に変えました`:"名前を変更しました")}
+      PACC[t][v]=accOf(t,old);delete PACC[t][old];PAY[t][i]=v;let n=0;data.forEach(r=>{if(r.t===t&&r.p===old){r.p=v;n++}});if(n)save();if(lastPay[t]===old)lastPay[t]=v;toast(n?`${n}件の記録も「${v}」に変えました`:"名前を変更しました")}
     else if(b.dataset.a==="del"){if(!confirm(`「${old}」を選択肢から削除しますか？\n（これまでの記録に付いている「${old}」はそのまま残ります）`))return;PAY[t].splice(i,1)}
     savePay();fillPay();render()};
 });
-fillCats();fillFilter();render();
+fillCats();fillFilter();loadStartForm();render();
 show("home");
 $("mon").addEventListener("click",()=>{try{$("mon").showPicker()}catch(e){}});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",render);
