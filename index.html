@@ -59,6 +59,8 @@ h2{font-size:15px;margin:0 0 8px}
 .day{margin-top:10px}.day:first-child{margin-top:0}
 .dh{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);border-bottom:1px solid var(--bd);padding-bottom:3px}
 .it{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.pm{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}.pm span{flex:1;min-width:0}
+.pm button{font-size:13px;padding:5px 9px}
 .it .m{flex:1;min-width:0}.it .m small{color:var(--sub);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .x{background:none;color:var(--sub);padding:4px 8px;border:0;font-size:16px}
 .empty{color:var(--sub);text-align:center;padding:18px 0;font-size:14px}
@@ -121,7 +123,10 @@ h2{font-size:15px;margin:0 0 8px}
       <input type="date" id="d" aria-label="日付"><input type="number" id="amt" placeholder="金額（円）" inputmode="numeric" pattern="[0-9]*" min="1">
     </div>
     <div class="row" style="margin-bottom:8px">
-      <select id="cat" aria-label="用途"></select><input type="text" id="memo" placeholder="メモ（任意）">
+      <select id="cat" aria-label="用途"></select><select id="pay" aria-label="支払い方法"></select>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <input type="text" id="memo" placeholder="メモ（任意）">
     </div>
     <button id="add" style="width:100%">追加する</button>
   </div>
@@ -147,10 +152,21 @@ h2{font-size:15px;margin:0 0 8px}
   <div class="card"><h2>🗓️ 毎月のまとめ</h2><div id="mtable"></div></div>
   <div class="card"><h2 id="pttl">🥧 収支の割合</h2><div id="pies"></div></div>
   <div class="card"><h2>用途別の支出</h2><div id="cats"></div></div>
+  <div class="card"><h2 id="payttl">💳 支払い方法ごとの集計</h2><div id="pays"></div></div>
 </section>
 
 <!-- ===== データ ===== -->
 <section class="page" id="p-data">
+  <div class="card">
+    <h2>💳 支払い方法の設定</h2>
+    <p class="note">記録を追加するときに選ぶ支払い方法を、追加・名前の変更・削除できます。</p>
+    <div class="pt">支出で使う支払い方法</div>
+    <div id="pay-e"></div>
+    <div class="row" style="margin:8px 0 14px"><input type="text" id="newpay-e" placeholder="例：楽天カード、PayPay"><button id="addpay-e" style="flex:0 0 80px">追加</button></div>
+    <div class="pt">収入で使う受け取り方法</div>
+    <div id="pay-i"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="newpay-i" placeholder="例：〇〇銀行"><button id="addpay-i" style="flex:0 0 80px">追加</button></div>
+  </div>
   <div class="card">
     <h2>💾 バックアップ</h2>
     <p class="note">記録はこのスマホの中だけに保存されています。機種変更のときや念のため、ときどき書き出して「ファイル」アプリなどに保存しておくと安心です。ホーム画面のアイコンを削除すると記録も消えるので、その前に必ず書き出してください。</p>
@@ -178,6 +194,10 @@ const CATS={e:["食費","日用品","交通費","交際費","趣味・娯楽","�
 const KEY="kakeibo-v1";
 const PAGES={home:"🏠 ホーム",cal:"📅 カレンダー",graph:"📊 グラフ",data:"💾 データ"};
 let data=[],type="e",page="home",sel="";
+const PKEY=KEY+"-pay",DEFPAY={e:["クレジットカード","現金","電子マネー"],i:["現金","銀行振込","電子マネー"]};
+let PAY={e:[...DEFPAY.e],i:[...DEFPAY.i]},lastPay={e:"",i:""};
+try{const j=JSON.parse(localStorage.getItem(PKEY)||"null");if(j&&Array.isArray(j.e)&&Array.isArray(j.i)){PAY={e:j.e,i:j.i};lastPay=j.last||lastPay}}catch(e){}
+const savePay=()=>{try{localStorage.setItem(PKEY,JSON.stringify({e:PAY.e,i:PAY.i,last:lastPay}))}catch(e){}};
 try{data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data))data=[]}catch(e){data=[]}
 const $=id=>document.getElementById(id);
 const yen=n=>(n<0?"-":"")+"¥"+Math.abs(n).toLocaleString("ja-JP");
@@ -188,7 +208,21 @@ const jd=d=>{const[y,m,dd]=d.split("-").map(Number);return `${y}年${m}月${dd}�
 const shiftM=(ym,k)=>{const[y,m]=ym.split("-").map(Number),t=new Date(y,m-1+k,1);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast("保存できませんでした")}};
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)}
-function fillCats(){$("cat").innerHTML=CATS[type].map(c=>`<option>${c}</option>`).join("")}
+function fillCats(){$("cat").innerHTML=CATS[type].map(c=>`<option>${c}</option>`).join("");fillPay()}
+function fillPay(){const L=PAY[type],pre=type==="e"?"💳 ":"👛 ";
+  $("pay").innerHTML=L.map(c=>`<option value="${esc(c)}">${pre}${esc(c)}</option>`).join("")+`<option value="">${pre}未設定</option>`;
+  $("pay").value=L.includes(lastPay[type])?lastPay[type]:(L[0]||"");
+  $("pay").setAttribute("aria-label",type==="e"?"支払い方法":"受け取り方法")}
+function drawPaySettings(){["e","i"].forEach(t=>{const L=PAY[t];
+  $("pay-"+t).innerHTML=L.length?L.map((c,i)=>`<div class="pm"><span>${esc(c)}</span>${i?`<button class="sub" data-t="${t}" data-i="${i}" data-a="up" aria-label="上へ">↑</button>`:""}<button class="sub" data-t="${t}" data-i="${i}" data-a="ren">名前を変更</button><button class="sub" data-t="${t}" data-i="${i}" data-a="del">削除</button></div>`).join(""):'<div class="empty">まだありません</div>'})}
+function drawPays(rows){
+  const sum={e:{},i:{}},tot={e:0,i:0};
+  rows.forEach(r=>{const k=r.p||"未設定";sum[r.t][k]=(sum[r.t][k]||0)+r.a;tot[r.t]+=r.a});
+  const m=$("mon").value;$("payttl").textContent=`💳 ${m?jm(m):"全期間"}の支払い方法ごとの集計`;
+  const part=(t,ttl)=>{const e=Object.entries(sum[t]).sort((a,b)=>b[1]-a[1]),col=t==="e"?"var(--exp)":"var(--inc)";
+    return `<div class="pt">${ttl}</div>`+(e.length?e.map(([k,v])=>`<div class="cat"><span><span>${esc(k)}</span><span>${yen(v)}（${Math.round(v/tot[t]*100)}%）</span></span><div class="bar"><i style="width:${v/tot[t]*100}%;background:${col}"></i></div></div>`).join(""):'<div class="empty">記録がありません</div>')};
+  $("pays").innerHTML=part("e","支出（支払い方法）")+part("i","収入（受け取り方法）");
+}
 function fillFilter(){const all=[...new Set([...CATS.e,...CATS.i])];$("fcat").innerHTML='<option value="">すべての用途</option>'+all.map(c=>`<option>${c}</option>`).join("")}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 const COL=["#3b5bdb","#d6455d","#0f9d6b","#f59f00","#7048e8","#15aabf","#e8590c","#74b816","#d6336c","#868e96","#495057"];
@@ -281,7 +315,7 @@ function drawList(rows){
     const dt=new Date(d+"T00:00:00");
     const di=g[d].filter(r=>r.t==="i").reduce((s,r)=>s+r.a,0),de=g[d].filter(r=>r.t==="e").reduce((s,r)=>s+r.a,0);
     return `<div class="day"><div class="dh"><span>${dt.getMonth()+1}月${dt.getDate()}日（${wd[dt.getDay()]}）</span><span>収入 ${yen(di)} / 支出 ${yen(de)}</span></div>`+
-    g[d].map(r=>`<div class="it"><div class="m">${esc(r.c)}<small>${esc(r.m||"")}</small></div><b class="${r.t==="i"?"inc":"exp"}">${r.t==="i"?"+":"-"}${yen(r.a)}</b><button class="x" data-id="${r.id}" aria-label="削除">✕</button></div>`).join("")+"</div>"}).join("");
+    g[d].map(r=>`<div class="it"><div class="m">${esc(r.c)}<small>${[r.p?(r.t==="e"?"💳 ":"👛 ")+r.p:"",r.m||""].filter(Boolean).map(esc).join("・")}</small></div><b class="${r.t==="i"?"inc":"exp"}">${r.t==="i"?"+":"-"}${yen(r.a)}</b><button class="x" data-id="${r.id}" aria-label="削除">✕</button></div>`).join("")+"</div>"}).join("");
 }
 function render(){
   const m=$("mon").value,fc=$("fcat").value;
@@ -295,7 +329,7 @@ function render(){
   const b=si-se;$("sb").textContent=yen(b);$("sb").className=b>=0?"inc":"exp";
   const ce=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
   $("cats").innerHTML=ce.length?ce.map(([k,v])=>`<div class="cat"><span><span>${esc(k)}</span><span>${yen(v)}（${Math.round(v/se*100)}%）</span></span><div class="bar"><i style="width:${v/se*100}%"></i></div></div>`).join(""):'<div class="empty">支出の記録がありません</div>';
-  drawCal(rows);drawPies(rows);drawAll();drawMonthly();drawTable();drawList(rows);
+  drawCal(rows);drawPies(rows);drawAll();drawMonthly();drawTable();drawList(rows);drawPays(rows);drawPaySettings();
   $("cnt").textContent=`保存されている記録：${data.length}件`;
 }
 function setType(t){type=t;$("te").classList.toggle("on",t==="e");$("ti").classList.toggle("on",t==="i");fillCats()}
@@ -303,7 +337,9 @@ $("te").onclick=()=>setType("e");$("ti").onclick=()=>setType("i");
 $("add").onclick=()=>{
   const a=Math.round(Number($("amt").value));
   if(!$("d").value||!(a>0)){alert("日付と金額を入力してください");return}
-  data.push({id:Date.now(),d:$("d").value,t:type,c:$("cat").value,a,m:$("memo").value.trim()});
+  const pv=$("pay").value;
+  data.push({id:Date.now(),d:$("d").value,t:type,c:$("cat").value,a,m:$("memo").value.trim(),p:pv});
+  lastPay[type]=pv;savePay();
   save();$("amt").value="";$("memo").value="";
   if($("mon").value&&!$("d").value.startsWith($("mon").value))$("mon").value=$("d").value.slice(0,7);
   render();toast("追加しました");
@@ -319,7 +355,7 @@ $("addday").onclick=()=>{$("d").value=sel;show("home");setTimeout(()=>{$("addcar
 $("exp").onclick=async()=>{
   if(!data.length){toast("書き出す記録がありません");return}
   const name=`収支バックアップ_${today()}.json`;
-  const text=JSON.stringify({app:"kakeibo",version:1,exported:new Date().toISOString(),data},null,1);
+  const text=JSON.stringify({app:"kakeibo",version:1,exported:new Date().toISOString(),data,pay:{e:PAY.e,i:PAY.i}},null,1);
   const file=new File([text],name,{type:"application/json"});
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
@@ -332,19 +368,34 @@ $("imp").onclick=()=>$("impf").click();
 $("impf").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   let list;
-  try{const j=JSON.parse(await f.text());list=Array.isArray(j)?j:j.data}catch(err){alert("ファイルを読み込めませんでした");return}
+  let jp=null;
+  try{const j=JSON.parse(await f.text());list=Array.isArray(j)?j:j.data;jp=j&&j.pay}catch(err){alert("ファイルを読み込めませんでした");return}
   if(!Array.isArray(list)){alert("バックアップファイルではないようです");return}
   const ok=list.filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&(r.t==="i"||r.t==="e")&&Number(r.a)>0&&r.c)
-    .map(r=>({id:Number(r.id)||Date.now()+Math.random(),d:r.d,t:r.t,c:String(r.c),a:Math.round(Number(r.a)),m:String(r.m||"")}));
+    .map(r=>({id:Number(r.id)||Date.now()+Math.random(),d:r.d,t:r.t,c:String(r.c),a:Math.round(Number(r.a)),m:String(r.m||""),p:String(r.p||"")}));
   if(!ok.length){alert("読み込める記録がありませんでした");return}
   const have=new Set(data.map(r=>String(r.id)));
   const add=ok.filter(r=>!have.has(String(r.id)));
   if(!add.length){toast("新しい記録はありませんでした（すべて入っています）");return}
   if(!confirm(`${ok.length}件の記録が見つかりました。\nまだ入っていない${add.length}件を今の記録に追加します。よろしいですか？`))return;
+  if(!data.length&&jp&&Array.isArray(jp.e)&&Array.isArray(jp.i))PAY={e:[],i:[]};
+  ["e","i"].forEach(t=>{const src=(jp&&Array.isArray(jp[t])?jp[t]:[]).concat(add.filter(r=>r.t===t&&r.p).map(r=>r.p));src.forEach(c=>{c=String(c);if(c&&!PAY[t].includes(c))PAY[t].push(c)})});savePay();fillPay();
   data=data.concat(add);save();render();toast(`${add.length}件を読み込みました`);
 };
 
 $("d").value=today();$("mon").value=today().slice(0,7);
+$("pay").onchange=()=>{lastPay[type]=$("pay").value;savePay()};
+["e","i"].forEach(t=>{
+  const add=()=>{const v=$("newpay-"+t).value.trim();if(!v)return;if(PAY[t].includes(v)){toast("同じ名前があります");return}
+    PAY[t].push(v);savePay();$("newpay-"+t).value="";fillPay();drawPaySettings();toast(`「${v}」を追加しました`)};
+  $("addpay-"+t).onclick=add;$("newpay-"+t).onkeydown=e=>{if(e.key==="Enter")add()};
+  $("pay-"+t).onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const i=+b.dataset.i,old=PAY[t][i];
+    if(b.dataset.a==="up"){[PAY[t][i-1],PAY[t][i]]=[PAY[t][i],PAY[t][i-1]]}
+    else if(b.dataset.a==="ren"){const v=(prompt("新しい名前",old)||"").trim();if(!v||v===old)return;if(PAY[t].includes(v)){toast("同じ名前があります");return}
+      PAY[t][i]=v;let n=0;data.forEach(r=>{if(r.t===t&&r.p===old){r.p=v;n++}});if(n)save();if(lastPay[t]===old)lastPay[t]=v;toast(n?`${n}件の記録も「${v}」に変えました`:"名前を変更しました")}
+    else if(b.dataset.a==="del"){if(!confirm(`「${old}」を選択肢から削除しますか？\n（これまでの記録に付いている「${old}」はそのまま残ります）`))return;PAY[t].splice(i,1)}
+    savePay();fillPay();render()};
+});
 fillCats();fillFilter();render();
 show("home");
 $("mon").addEventListener("click",()=>{try{$("mon").showPicker()}catch(e){}});
