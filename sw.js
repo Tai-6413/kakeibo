@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリのファイルを保存しておく
-const CACHE = "kakeibo-v5";
+const CACHE = "kakeibo-v6";
 const FILES = [
   "./",
   "./index.html",

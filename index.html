@@ -188,7 +188,7 @@ h2{font-size:15px;margin:0 0 8px}
   </div>
   <div class="card">
     <h2>🏦 スタート時の残高</h2>
-    <p class="note">選んだ日のはじめ（その日の記録をつける前）に、それぞれいくらあったかを入れます。この日以降の記録で増えたり減ったりして、ホームに今の残高が表示されます。</p>
+    <p class="note">選んだ日のはじめ（その日の記録をつける前）に、それぞれいくらあったかを入れます。（今はホームには表示されません）</p>
     <div class="row" style="margin-bottom:8px"><input type="date" id="sdate" aria-label="残高の日付"></div>
     <div class="sb3" style="margin-bottom:8px">
       <div><label for="sb-cash">現金</label><input type="number" id="sb-cash" inputmode="numeric" placeholder="0"></div>
@@ -269,12 +269,11 @@ function drawAccs(){
   moves.forEach(m=>{if(flow[m.f]===undefined||flow[m.to]===undefined)return;flow[m.f]-=m.a;flow[m.to]+=m.a;if(set&&m.d>=START.d){bal[m.f]-=m.a;bal[m.to]+=m.a}});
   const c=v=>`<span class="${v>=0?"inc":"exp"}">${yen(v)}</span>`;
   const tf=ACC.reduce((s,a)=>s+flow[a],0)+none,tb=ACC.reduce((s,a)=>s+bal[a],0);
-  let h=`<table class="at"><tr><th></th><th>収支（全期間）</th>${set?"<th>今の残高</th>":""}</tr>`+
-    ACC.map(a=>`<tr><td>${a}</td><td>${c(flow[a])}</td>${set?`<td><b>${yen(bal[a])}</b></td>`:""}</tr>`).join("")+
-    (noneI||noneE?`<tr><td>出入り先なし</td><td>${c(none)}</td>${set?"<td>—</td>":""}</tr>`:"")+
-    `<tr class="tot"><td>すべての合計</td><td>${c(tf)}</td>${set?`<td>${yen(tb)}</td>`:""}</tr></table>`;
+  let h=`<table class="at"><tr><th></th><th>収支（全期間）</th></tr>`+
+    ACC.map(a=>`<tr><td>${a}</td><td>${c(flow[a])}</td></tr>`).join("")+
+    (noneI||noneE?`<tr><td>出入り先なし</td><td>${c(none)}</td></tr>`:"")+
+    `<tr class="tot"><td>すべての合計</td><td>${c(tf)}</td></tr></table>`;
   if(noneI||noneE)h+=`<p class="note" style="margin:8px 0 0">「出入り先なし」は、支払い方法が未設定か、お金の出入り先が選ばれていない記録です（収入 ${yen(noneI)}・支出 ${yen(noneE)}）。</p>`;
-  h+=set?`<p class="note" style="margin:6px 0 0">今の残高は、${jd(START.d)}のはじめの残高に、それ以降の記録を足し引きした金額です。</p>`:`<p class="note" style="margin:6px 0 0">データのページで「スタート時の残高」を入れると、今の残高も表示されます。</p>`;
   $("accs").innerHTML=h;
 }
 function drawPays(rows){
