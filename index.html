@@ -178,7 +178,7 @@ h2{font-size:15px;margin:0 0 8px}
   <div class="card">
     <h2>💳 支払い方法の設定</h2>
     <p class="note">記録を追加するときに選ぶ支払い方法を、追加・名前の変更・削除できます。</p>
-    <p class="note">「お金の出入り先」は、その支払い方法で現金・銀行口座・電子マネーのどれが増減するかです。</p>
+    <p class="note">「お金の出入り先」は、その支払い方法で財布・銀行口座・電子マネーのどれが増減するかです。</p>
     <div class="pt">支出で使う支払い方法</div>
     <div id="pay-e"></div>
     <div class="row" style="margin:8px 0 14px"><input type="text" id="newpay-e" placeholder="例：楽天カード、PayPay"><button id="addpay-e" style="flex:0 0 80px">追加</button></div>
@@ -190,8 +190,9 @@ h2{font-size:15px;margin:0 0 8px}
     <h2>🏦 スタート時の残高</h2>
     <p class="note">選んだ日のはじめ（その日の記録をつける前）に、それぞれいくらあったかを入れます。（今はホームには表示されません）</p>
     <div class="row" style="margin-bottom:8px"><input type="date" id="sdate" aria-label="残高の日付"></div>
-    <div class="sb3" style="margin-bottom:8px">
-      <div><label for="sb-cash">現金</label><input type="number" id="sb-cash" inputmode="numeric" placeholder="0"></div>
+    <div class="sb3" style="margin-bottom:8px;grid-template-columns:1fr 1fr">
+      <div><label for="sb-wallet">財布</label><input type="number" id="sb-wallet" inputmode="numeric" placeholder="0"></div>
+      <div><label for="sb-box">貯金箱</label><input type="number" id="sb-box" inputmode="numeric" placeholder="0"></div>
       <div><label for="sb-bank">銀行口座</label><input type="number" id="sb-bank" inputmode="numeric" placeholder="0"></div>
       <div><label for="sb-emo">電子マネー</label><input type="number" id="sb-emo" inputmode="numeric" placeholder="0"></div>
     </div>
@@ -225,22 +226,32 @@ const CATS={e:["食費","日用品","交通費","交際費","趣味・娯楽","�
 const KEY="kakeibo-v1";
 const PAGES={home:"🏠 ホーム",cal:"📅 カレンダー",graph:"📊 グラフ",data:"💾 データ"};
 let data=[],type="e",page="home",sel="";
-const PKEY=KEY+"-pay",DEFPAY={e:["クレジットカード","現金","電子マネー"],i:["現金","銀行振込","電子マネー"]};
+const PKEY=KEY+"-pay",DEFPAY={e:["クレジットカード","財布","電子マネー"],i:["財布","銀行振込","電子マネー"]};
 let PAY={e:[...DEFPAY.e],i:[...DEFPAY.i]},lastPay={e:"",i:""};
 try{const j=JSON.parse(localStorage.getItem(PKEY)||"null");if(j&&Array.isArray(j.e)&&Array.isArray(j.i)){PAY={e:j.e,i:j.i};lastPay=j.last||lastPay}}catch(e){}
-const ACC=["現金","銀行口座","電子マネー"],SBID={"現金":"sb-cash","銀行口座":"sb-bank","電子マネー":"sb-emo"};
-const DEFACC={e:{"クレジットカード":"銀行口座","現金":"現金","電子マネー":"電子マネー"},i:{"現金":"現金","銀行振込":"銀行口座","電子マネー":"電子マネー"}};
+const ACC=["財布","貯金箱","銀行口座","電子マネー"],PAYACC=["財布","銀行口座","電子マネー"],SBID={"財布":"sb-wallet","貯金箱":"sb-box","銀行口座":"sb-bank","電子マネー":"sb-emo"};
+const DEFACC={e:{"クレジットカード":"銀行口座","財布":"財布","貯金箱":"貯金箱","電子マネー":"電子マネー"},i:{"財布":"財布","貯金箱":"貯金箱","銀行振込":"銀行口座","電子マネー":"電子マネー"}};
 let PACC={e:{},i:{}};
 try{const j=JSON.parse(localStorage.getItem(PKEY)||"null");if(j&&j.acc&&j.acc.e&&j.acc.i)PACC=j.acc}catch(e){}
 const savePay=()=>{try{localStorage.setItem(PKEY,JSON.stringify({e:PAY.e,i:PAY.i,last:lastPay,acc:PACC}))}catch(e){}};
 const accOf=(t,n)=>{if(!n)return "";const m=PACC[t][n];return m!==undefined?m:(DEFACC[t][n]||"")};
 const MKEY=KEY+"-moves",SKEY=KEY+"-start";
-let moves=[],START={d:"",b:{"現金":0,"銀行口座":0,"電子マネー":0}},mvLast={f:"銀行口座",to:"現金"};
+let moves=[],START={d:"",b:{"財布":0,"貯金箱":0,"銀行口座":0,"電子マネー":0}},mvLast={f:"銀行口座",to:"財布"};
 try{const j=JSON.parse(localStorage.getItem(MKEY)||"[]");if(Array.isArray(j))moves=j}catch(e){}
-try{const j=JSON.parse(localStorage.getItem(SKEY)||"null");if(j&&j.b)START={d:j.d||"",b:Object.assign({"現金":0,"銀行口座":0,"電子マネー":0},j.b)}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(SKEY)||"null");if(j&&j.b)START={d:j.d||"",b:Object.assign({"財布":0,"貯金箱":0,"銀行口座":0,"電子マネー":0},j.b)}}catch(e){}
 const saveMoves=()=>{try{localStorage.setItem(MKEY,JSON.stringify(moves))}catch(e){toast("保存できませんでした")}};
 const saveStart=()=>{try{localStorage.setItem(SKEY,JSON.stringify(START))}catch(e){}};
 try{data=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(data))data=[]}catch(e){data=[]}
+/* ---- 現金を「貯金箱」に移す（財布・貯金箱に分けたときの移行。前からの現金の記録はすべて貯金箱にする） ---- */
+function migCash(b){const C="現金",BOX="貯金箱",W="財布",sw=v=>v===C?BOX:v;
+  (b.data||[]).forEach(r=>{if(r&&r.p===C)r.p=BOX});
+  (b.moves||[]).forEach(m=>{if(m){m.f=sw(m.f);m.to=sw(m.to)}});
+  ["e","i"].forEach(t=>{
+    if(b.pay&&Array.isArray(b.pay[t])){const L=b.pay[t],k=L.indexOf(C);if(k>=0){if(L.includes(W))L.splice(k,1);else L[k]=W}}
+    if(b.last&&b.last[t]===C)b.last[t]=W;
+    const a=b.acc&&b.acc[t];if(a&&typeof a==="object"){Object.keys(a).forEach(k=>{a[k]=sw(a[k])});if(a[C]!==undefined){if(a[BOX]===undefined)a[BOX]=a[C];delete a[C]}}});
+  if(b.start&&b.start.b&&b.start.b[C]!==undefined){b.start.b[BOX]=(+b.start.b[BOX]||0)+(+b.start.b[C]||0);delete b.start.b[C]}
+  return b}
 const $=id=>document.getElementById(id);
 const yen=n=>(n<0?"-":"")+"¥"+Math.abs(n).toLocaleString("ja-JP");
 const ymd=t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
@@ -250,6 +261,10 @@ const jd=d=>{const[y,m,dd]=d.split("-").map(Number);return `${y}年${m}月${dd}�
 const shiftM=(ym,k)=>{const[y,m]=ym.split("-").map(Number),t=new Date(y,m-1+k,1);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast("保存できませんでした")}};
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)}
+try{if(localStorage.getItem(KEY+"-ver")!=="2"){
+  const b={data,moves,pay:PAY,last:lastPay,acc:PACC,start:START};migCash(b);
+  START.b=Object.assign({"財布":0,"貯金箱":0,"銀行口座":0,"電子マネー":0},START.b);
+  save();saveMoves();savePay();saveStart();localStorage.setItem(KEY+"-ver","2")}}catch(e){}
 function fillCats(){$("cat").innerHTML=CATS[type].map(c=>`<option>${c}</option>`).join("");fillPay()}
 function fillPay(){const L=PAY[type],pre=type==="e"?"💳 ":"👛 ";
   $("pay").innerHTML=L.map(c=>`<option value="${esc(c)}">${pre}${esc(c)}</option>`).join("")+`<option value="">${pre}未設定</option>`;
@@ -258,7 +273,7 @@ function fillPay(){const L=PAY[type],pre=type==="e"?"💳 ":"👛 ";
 function drawPaySettings(){["e","i"].forEach(t=>{const L=PAY[t];
   const miss=L.filter(c=>!accOf(t,c));
   $("pay-"+t).innerHTML=(L.length?L.map((c,i)=>{const a=accOf(t,c);return `<div class="pm2"><div class="pm"><span>${esc(c)}</span>${i?`<button class="sub" data-t="${t}" data-i="${i}" data-a="up" aria-label="上へ">↑</button>`:""}<button class="sub" data-t="${t}" data-i="${i}" data-a="ren">名前を変更</button><button class="sub" data-t="${t}" data-i="${i}" data-a="del">削除</button></div>`+
-    `<div class="pma">お金の出入り先<select data-i="${i}" aria-label="${esc(c)}のお金の出入り先">${ACC.map(x=>`<option${x===a?" selected":""}>${x}</option>`).join("")}<option value=""${a?"":" selected"}>（選ばない）</option></select></div></div>`}).join(""):'<div class="empty">まだありません</div>')+
+    `<div class="pma">お金の出入り先<select data-i="${i}" aria-label="${esc(c)}のお金の出入り先">${(a==="貯金箱"?ACC:PAYACC).map(x=>`<option${x===a?" selected":""}>${x}</option>`).join("")}<option value=""${a?"":" selected"}>（選ばない）</option></select></div></div>`}).join(""):'<div class="empty">まだありません</div>')+
     (miss.length?`<p class="warn">「${miss.map(esc).join("」「")}」のお金の出入り先が選ばれていません。選ぶまで、この支払い方法の記録はお金の内訳に入りません。</p>`:"")})}
 function drawAccs(){
   const flow={},bal={},set=!!START.d;ACC.forEach(a=>{flow[a]=0;bal[a]=set?(+START.b[a]||0):0});
@@ -431,7 +446,7 @@ $("addday").onclick=()=>{$("d").value=sel;show("home");setTimeout(()=>{$("addcar
 $("exp").onclick=async()=>{
   if(!data.length&&!moves.length){toast("書き出す記録がありません");return}
   const name=`収支バックアップ_${today()}.json`;
-  const text=JSON.stringify({app:"kakeibo",version:1,exported:new Date().toISOString(),data,moves,pay:{e:PAY.e,i:PAY.i},acc:PACC,start:START},null,1);
+  const text=JSON.stringify({app:"kakeibo",version:2,exported:new Date().toISOString(),data,moves,pay:{e:PAY.e,i:PAY.i},acc:PACC,start:START},null,1);
   const file=new File([text],name,{type:"application/json"});
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}
@@ -445,6 +460,8 @@ $("impf").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   let j;
   try{j=JSON.parse(await f.text())}catch(err){alert("ファイルを読み込めませんでした");return}
+  if(Array.isArray(j))j={data:j};
+  if(j&&!(j.version>=2))migCash({data:j.data,moves:j.moves,pay:j.pay,acc:j.acc,start:j.start});
   const list=Array.isArray(j)?j:(j&&j.data),jp=j&&j.pay,jm=Array.isArray(j&&j.moves)?j.moves:[];
   if(!Array.isArray(list)){alert("バックアップファイルではないようです");return}
   const ok=list.filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&(r.t==="i"||r.t==="e")&&Number(r.a)>0&&r.c)
@@ -458,10 +475,10 @@ $("impf").onchange=async e=>{
   if(!confirm(`収入・支出${ok.length}件、お金の移動${okm.length}件が見つかりました。\nまだ入っていない${add.length+addM.length}件を今の記録に追加します。よろしいですか？`))return;
   const fresh=!data.length&&!moves.length;
   if(fresh&&jp&&Array.isArray(jp.e)&&Array.isArray(jp.i))PAY={e:[],i:[]};
-  ["e","i"].forEach(t=>{const src=(jp&&Array.isArray(jp[t])?jp[t]:[]).concat(add.filter(r=>r.t===t&&r.p).map(r=>r.p));src.forEach(c=>{c=String(c);if(c&&!PAY[t].includes(c))PAY[t].push(c)});
+  ["e","i"].forEach(t=>{const src=(jp&&Array.isArray(jp[t])?jp[t]:[]).concat(add.filter(r=>r.t===t&&r.p&&r.p!=="貯金箱").map(r=>r.p));src.forEach(c=>{c=String(c);if(c&&!PAY[t].includes(c))PAY[t].push(c)});
     const ja=j&&j.acc&&j.acc[t];if(ja&&typeof ja==="object")Object.keys(ja).forEach(k=>{if(PACC[t][k]===undefined&&(ja[k]===""||ACC.includes(ja[k])))PACC[t][k]=ja[k]})});
   savePay();
-  if(!START.d&&j&&j.start&&j.start.d&&j.start.b){START={d:String(j.start.d),b:Object.assign({"現金":0,"銀行口座":0,"電子マネー":0},j.start.b)};saveStart();loadStartForm()}
+  if(!START.d&&j&&j.start&&j.start.d&&j.start.b){START={d:String(j.start.d),b:Object.assign({"財布":0,"貯金箱":0,"銀行口座":0,"電子マネー":0},j.start.b)};saveStart();loadStartForm()}
   data=data.concat(add);moves=moves.concat(addM);save();saveMoves();fillCats();if(type==="m")setType("m");render();toast(`${add.length+addM.length}件を読み込みました`);
 };
 
@@ -469,7 +486,7 @@ $("impf").onchange=async e=>{
 function loadStartForm(){$("sdate").value=START.d||today();ACC.forEach(a=>$(SBID[a]).value=START.d?String(START.b[a]||0):"")}
 $("ssave").onclick=()=>{if(!$("sdate").value){alert("日付を入れてください");return}
   const b={};ACC.forEach(a=>b[a]=Math.round(Number($(SBID[a]).value)||0));START={d:$("sdate").value,b};saveStart();loadStartForm();render();toast("スタート時の残高を保存しました")};
-$("sclear").onclick=()=>{if(!START.d)return;if(!confirm("スタート時の残高を取り消しますか？（記録は消えません）"))return;START={d:"",b:{"現金":0,"銀行口座":0,"電子マネー":0}};saveStart();loadStartForm();render()};
+$("sclear").onclick=()=>{if(!START.d)return;if(!confirm("スタート時の残高を取り消しますか？（記録は消えません）"))return;START={d:"",b:{"財布":0,"貯金箱":0,"銀行口座":0,"電子マネー":0}};saveStart();loadStartForm();render()};
 
 $("d").value=today();$("mon").value=today().slice(0,7);
 $("pay").onchange=()=>{lastPay[type]=$("pay").value;savePay()};
